@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static assets %}
+{% block head_title %}My profile{% endblock %}
+{% block content %}
+<div class="wrap narrow">
+  <h1 class="page-title">My profile</h1>
+  <p class="page-lede">Everything here fills in your application emails automatically. Leave a field empty and that line is left out of the email.</p>
+
+  <div class="meter" aria-label="Profile {{ profile.completeness }}% complete">
+    <div class="meter__bar"><span style="width: {{ profile.completeness }}%"></span></div>
+    <p>{% if profile.completeness == 100 %}Your profile is complete.{% else %}{{ profile.completeness }}% complete. Phone, experience and a resume help recruiters reply faster.{% endif %}</p>
+  </div>
+
+  <section class="panel resumes" id="resumes" aria-labelledby="resumes-h">
+    <div class="panel__head">
+      <h2 id="resumes-h" class="panel__title">Your resumes</h2>
+      <span class="table__sub">{{ resumes|length }} of {{ resume_limit }}</span>
+    </div>
+    <p class="field__help resumes__intro">Upload a resume and we fill in your details from it. Your <strong>active</strong> resume's private link goes into every application so employers can open it, and you can pick a different one on any job. Links can't be guessed; press ↻ to replace a link and stop the old one working.</p>
+
+    {% if resumes %}
+      <ul class="resume-list" role="list">
+        {% for r in resumes %}
+          <li class="resume{% if r.pk == profile.active_resume_id %} resume--active{% endif %}">
+            <span class="resume__icon resume__icon--{{ r.extension|lower }}" aria-hidden="true">{{ r.extension|default:"FILE" }}</span>
+            <div class="resume__main">
+              <p class="resume__title">{{ r.title }}{% if r.pk == profile.active_resume_id %} <span class="pill pill--open">Active</span>{% endif %}</p>
+              <p class="table__sub">{{ r.filename }}, {{ r.size|filesizeformat }}, uploaded {{ r.created_at|date:"j M Y" }}</p>
+            </div>
+            <div class="resume__actions acts">
+              {% if r.extension == "PDF" or r.extension == "DOCX" %}<a class="act act--ok" href="{% url 'jobs:resume_autofill' r.pk %}" title="Fill your profile from this resume">{% include "partials/icon.html" with name="fill" %}Fill profile</a>{% endif %}
+              <button type="button" class="act act--view" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ r.share_path }}" title="Copy the private link to this resume">{% include "partials/icon.html" with name="link" %}<span data-copy-label>Copy link</span></button>
+              <a class="act act--neutral act--icon" href="{% url 'jobs:resume_view' r.pk %}" target="_blank" rel="noopener" title="View" aria-label="View {{ r.title }}">{% include "partials/icon.html" with name="view" %}</a>
+              <a class="act act--neutral act--icon" href="{% url 'jobs:resume_view' r.pk %}?download=1" title="Download" aria-label="Download {{ r.title }}">{% include "partials/icon.html" with name="download" %}</a>
+              {% if r.pk != profile.active_resume_id %}
+                <form method="post" action="{% url 'jobs:resume_active' r.pk %}">{% csrf_token %}<button class="act act--ok" type="submit">{% include "partials/icon.html" with name="star" %}Make active</button></form>
+              {% endif %}
+              <details class="resume__rename">
+                <summary class="act act--edit">{% include "partials/icon.html" with name="rename" %}Rename</summary>
+                <form method="post" action="{% url 'jobs:resume_rename' r.pk %}" class="resume__rename-form">
+                  {% csrf_token %}
+                  <label class="sr-only" for="rn-{{ r.pk }}">New name</label>
+                  <input id="rn-{{ r.pk }}" class="input" name="title" value="{{ r.title }}" maxlength="80" required>
+                  <button class="btn btn--primary btn--sm" type="submit">Save</button>
+                </form>
+              </details>
+              <form method="post" action="{% url 'jobs:resume_reset_link' r.pk %}" data-confirm="Make a new link for “{{ r.title }}”? Anyone you already sent the old link to won't be able to open it.">{% csrf_token %}<button class="act act--warn act--icon" type="submit" title="Make a new link (old ones stop working)" aria-label="Make a new link for {{ r.title }}">{% include "partials/icon.html" with name="reactivate" %}</button></form>
+              <form method="post" action="{% url 'jobs:resume_delete' r.pk %}" data-confirm="Delete “{{ r.title }}”? The file is removed permanently.">{% csrf_token %}<button class="act act--delete act--icon" type="submit" title="Delete" aria-label="Delete {{ r.title }}">{% include "partials/icon.html" with name="delete" %}</button></form>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="resumes__empty">No resumes yet. Upload one below and it's linked in your applications automatically.</p>
+    {% endif %}
+
+    {% if resumes|length < resume_limit %}
+      <form method="post" action="{% url 'jobs:resume_upload' %}" enctype="multipart/form-data" class="resume-upload">
+        {% csrf_token %}
+        <h3 class="resume-upload__h">{% if resumes %}Add another resume{% else %}Upload a resume{% endif %}</h3>
+        <div class="resume-upload__fields">
+          {% include "partials/field.html" with field=upload_form.title %}
+          {% include "partials/field.html" with field=upload_form.file %}
+        </div>
+        <div class="resume-upload__foot">
+          {% if resumes %}<label class="check"><input type="checkbox" name="make_active" value="1"> Make this my active resume</label>{% endif %}
+          <button class="btn btn--primary" type="submit">Upload</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="field__help">You've reached {{ resume_limit }} resumes. Delete one to upload another.</p>
+    {% endif %}
+  </section>
+
+  <form method="post" enctype="multipart/form-data" class="form-grid">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <fieldset>
+      <legend>About you</legend>
+      {% include "partials/field.html" with field=form.full_name %}
+      {% include "partials/field.html" with field=form.email %}
+      {% include "partials/field.html" with field=form.phone %}
+      {% include "partials/field.html" with field=form.location %}
+    </fieldset>
+    <fieldset>
+      <legend>Work</legend>
+      {% include "partials/field.html" with field=form.current_role %}
+      {% include "partials/field.html" with field=form.experience %}
+      {% include "partials/field.html" with field=form.notice_period %}
+      {% include "partials/field.html" with field=form.skills wide=True %}
+    </fieldset>
+    <fieldset>
+      <legend>Links</legend>
+      {% include "partials/field.html" with field=form.linkedin_url %}
+      {% include "partials/field.html" with field=form.portfolio_url %}
+      {% include "partials/field.html" with field=form.resume_link %}
+      {% include "partials/field.html" with field=form.cover_note wide=True %}
+    </fieldset>
+    <fieldset>
+      <legend>Job alerts</legend>
+      <div class="field field--wide alerts-pref">
+        <p class="alerts-pref__lede">We email <strong>{{ request.user.email }}</strong> when a new role is posted.</p>
+        <p class="field__help">Choose which roles you hear about. You can change this any time.</p>
+        <div class="alerts-pref__opts" role="radiogroup" aria-label="Job alert emails">
+          {% for radio in form.alert_level %}
+            <label class="alerts-pref__opt" for="{{ radio.id_for_label }}">
+              {{ radio.tag }}
+              <span class="alerts-pref__text">
+                <strong>{{ radio.choice_label }}</strong>
+                <small>{% if radio.data.value == "all" %}An email for each role we post.{% elif radio.data.value == "matches" %}Only roles that fit your skills, city and experience (60%+).{% else %}No emails. You can still browse roles here.{% endif %}</small>
+              </span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Save profile</button>
+      {% if next %}<a class="btn btn--ghost" href="{{ next }}">{% include "partials/icon.html" with name="back" %}Back to the role</a>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/skills.js' %}" defer></script>{% endblock %}

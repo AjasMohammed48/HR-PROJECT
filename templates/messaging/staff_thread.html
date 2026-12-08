@@ -1,0 +1,78 @@
+{% extends "dashboard/base.html" %}
+{% load static assets %}
+{% block head_title %}Messages with {{ profile.full_name|default:candidate.email }}{% endblock %}
+{% block dash %}
+<p class="crumb crumb--dash"><a class="act act--neutral" href="{% url 'dashboard:inbox' %}">{% include "partials/icon.html" with name="back" %}All messages</a></p>
+{% if not candidate.is_active %}
+  <p class="banner banner--error">This account is suspended. They can't sign in to read your messages until you <a href="{% url 'dashboard:candidate' candidate.pk %}">reactivate them</a>.</p>
+{% endif %}
+<div class="chat-grid">
+  <section class="panel thread" aria-labelledby="thread-h">
+    <div class="thread__head">
+      <h1 id="thread-h" class="panel__title">{{ profile.full_name|default:candidate.email }}</h1>
+      <p class="table__sub">{{ candidate.email }}</p>
+    </div>
+    <ol class="thread__list" role="list" data-thread data-poll="{{ poll_url }}" data-last="{% if msgs %}{{ msgs.last.id }}{% else %}0{% endif %}" aria-live="polite">
+      {% include "messaging/_messages.html" with viewer_is_staff=True %}
+    </ol>
+    {% if not msgs %}
+      <div class="thread__empty" data-thread-empty>
+        <p><strong>Start the conversation.</strong></p>
+        <p>{{ profile.full_name|default:"The candidate" }} sees your message on the site under Messages{% if candidate.email %} and gets an email at {{ candidate.email }}{% endif %}.</p>
+      </div>
+    {% endif %}
+    <span id="latest"></span>
+    {% include "messaging/_composer.html" with job_choices=jobs selected_job_id=about_job_id placeholder="Write to the candidate…" hint="They're emailed when you send. Ctrl + Enter sends." %}
+  </section>
+
+  <aside class="panel candidate" aria-labelledby="cand-h">
+    <div class="member__head">
+      <h2 id="cand-h" class="panel__title panel__title--sm">Candidate</h2>
+      <a class="act act--view" href="{% url 'dashboard:candidate' candidate.pk %}">{% include "partials/icon.html" with name="profile" %}Full profile</a>
+    </div>
+    <dl class="candidate__facts">
+      {% if profile.current_role %}<div><dt>Current role</dt><dd>{{ profile.current_role }}</dd></div>{% endif %}
+      {% if profile.experience %}<div><dt>Experience</dt><dd>{{ profile.experience }}</dd></div>{% endif %}
+      {% if profile.location %}<div><dt>Location</dt><dd>{{ profile.location }}</dd></div>{% endif %}
+      {% if profile.notice_period %}<div><dt>Notice period</dt><dd>{{ profile.notice_period }}</dd></div>{% endif %}
+      {% if profile.skills %}<div><dt>Skills</dt><dd>{{ profile.skills }}</dd></div>{% endif %}
+      {% if profile.phone %}<div><dt>Phone</dt><dd>{{ profile.phone }}</dd></div>{% endif %}
+    </dl>
+    {% if not profile.current_role and not profile.experience and not profile.phone %}
+      <p class="field__help">This candidate hasn't filled in their profile yet.</p>
+    {% endif %}
+    <ul class="candidate__links" role="list">
+      {% if profile.linkedin_url %}<li><a href="{{ profile.linkedin_url }}" target="_blank" rel="noopener">LinkedIn profile</a></li>{% endif %}
+      {% if profile.portfolio_url %}<li><a href="{{ profile.portfolio_url }}" target="_blank" rel="noopener">Portfolio</a></li>{% endif %}
+    </ul>
+
+    <h3 class="candidate__h">Resumes</h3>
+    {% if resumes or profile.resume_link %}
+      <ul class="recent" role="list">
+        {% for r in resumes %}
+          <li><a href="{% url 'dashboard:resume_file' r.pk %}" target="_blank" rel="noopener">{{ r.title }}</a>{% if r.pk == profile.active_resume_id %} <span class="pill pill--open">Active</span>{% endif %}<span class="table__sub">{{ r.extension }}, {{ r.size|filesizeformat }}, {{ r.created_at|date:"j M Y" }}, <a href="{% url 'dashboard:resume_file' r.pk %}?download=1">Download</a></span><button type="button" class="act act--view resume-copy" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ r.share_path }}" title="Copy the private share link to send to an employer">{% include "partials/icon.html" with name="link" %}<span data-copy-label>Copy link</span></button></li>
+        {% endfor %}
+        {% if profile.resume_link %}<li><a href="{{ profile.resume_link }}" target="_blank" rel="noopener">Resume link</a><span class="table__sub">Shared link</span></li>{% endif %}
+      </ul>
+    {% else %}
+      <p class="field__help">No resume uploaded.</p>
+    {% endif %}
+    <h3 class="candidate__h">Other ways to reach them</h3>
+    <div class="reach">
+      {% if candidate.email %}<a class="act act--view" href="mailto:{{ candidate.email }}">{% include "partials/icon.html" with name="email" %}Email</a>{% endif %}
+      {% if whatsapp %}<a class="act act--wa" href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener">{% include "partials/icon.html" with name="whatsapp" %}WhatsApp</a>{% endif %}
+      {% if profile.phone %}<a class="act act--neutral" href="tel:{{ profile.phone }}">{% include "partials/icon.html" with name="call" %}Call</a>{% endif %}
+    </div>
+
+    <h3 class="candidate__h">Applied to</h3>
+    {% if applied %}
+      <ul class="recent" role="list">
+        {% for a in applied %}<li><a href="{% url 'dashboard:job_edit' a.job_id %}">{{ a.job.title }}</a><span class="table__sub">{{ a.get_method_display }}, {{ a.created_at|date:"j M" }}</span></li>{% endfor %}
+      </ul>
+    {% else %}
+      <p class="field__help">No applications recorded yet.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/thread.js' %}" defer></script>{% endblock %}

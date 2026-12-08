@@ -1,0 +1,56 @@
+{% extends "dashboard/base.html" %}
+{% block head_title %}Messages{% endblock %}
+{% block dash %}
+<div class="inbox-grid">
+  <section class="panel" aria-labelledby="inbox-h">
+    <div class="panel__head">
+      <h1 id="inbox-h" class="panel__title">Messages</h1>
+      <nav class="seg" aria-label="Filter conversations">
+        <a href="{% url 'dashboard:inbox' %}" {% if show != 'unread' %}aria-current="page"{% endif %}>All</a>
+        <a href="?show=unread" {% if show == 'unread' %}aria-current="page"{% endif %}>Unread</a>
+      </nav>
+    </div>
+    {% if convos %}
+      <ul class="convos" role="list">
+        {% for c in convos %}
+          <li class="convo{% if c.unread %} convo--unread{% endif %}">
+            <a class="convo__link" href="{% url 'dashboard:thread' c.candidate_id %}">
+              <span class="convo__name">{{ c.candidate.profile.full_name|default:c.candidate.email }}</span>
+              <span class="convo__time">{{ c.updated_at|date:"j M, H:i" }}</span>
+              <span class="convo__last">{% if c.last_from_staff %}You: {% endif %}{{ c.last_body|truncatechars:110 }}</span>
+              {% if c.unread %}<span class="convo__badge" aria-label="{{ c.unread }} unread">{{ c.unread }}</span>{% endif %}
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty empty--inset">
+        <h3>{% if show == 'unread' %}You're all caught up{% else %}No messages yet{% endif %}</h3>
+        <p>{% if show == 'unread' %}New replies from candidates show up here.{% else %}Find a candidate on the right, or press Message next to an applicant on the <a href="{% url 'dashboard:applications' %}">Applications</a> page.{% endif %}</p>
+      </div>
+    {% endif %}
+  </section>
+
+  <aside class="panel" aria-labelledby="new-h">
+    <h2 id="new-h" class="panel__title panel__title--sm">Message a candidate</h2>
+    <form method="get" class="stack">
+      <label class="sr-only" for="people-q">Name, email or phone</label>
+      <input id="people-q" class="input" type="search" name="q" value="{{ q }}" placeholder="Name, email or phone">
+      <button class="btn btn--ghost btn--sm" type="submit">Find</button>
+    </form>
+    {% if q %}
+      {% if people %}
+        <ul class="recent" role="list">
+          {% for p in people %}
+            <li><a href="{% url 'dashboard:thread' p.pk %}">{{ p.profile.full_name|default:p.email }}</a><span class="table__sub">{{ p.email }}{% if p.profile.phone %}, {{ p.profile.phone }}{% endif %}</span></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="field__help">No signed-up candidate matches “{{ q }}”. People who applied without an account can only be reached by email or phone from the Applications page.</p>
+      {% endif %}
+    {% else %}
+      <p class="field__help">Only candidates who signed in have a Messages inbox on the site.</p>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

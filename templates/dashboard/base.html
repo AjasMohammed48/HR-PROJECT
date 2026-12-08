@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body_class %}is-dashboard{% endblock %}
+{% block contact_fab %}{% endblock %}
+{% block content %}
+<div class="wrap dash">
+  <nav class="tabs" aria-label="Dashboard">
+    {% with name=request.resolver_match.url_name %}
+      <a href="{% url 'dashboard:home' %}" {% if name == 'home' %}aria-current="page"{% endif %}>Roles</a>
+      <a href="{% url 'dashboard:applications' %}" {% if name == 'applications' %}aria-current="page"{% endif %}>Applications</a>
+      <a href="{% url 'dashboard:candidates' %}" {% if name == 'candidates' or name == 'candidate' %}aria-current="page"{% endif %}>Candidates</a>
+      <a href="{% url 'dashboard:inbox' %}" {% if name == 'inbox' or name == 'thread' %}aria-current="page"{% endif %}>Messages{% if UNREAD_MESSAGES %} <span class="badge" aria-label="{{ UNREAD_MESSAGES }} unread">{{ UNREAD_MESSAGES }}</span>{% endif %}</a>
+      <a href="{% url 'dashboard:email' %}" {% if name == 'email' %}aria-current="page"{% endif %}>Email{% if not EMAIL_CONNECTED %} <span class="dot-warn" title="Email isn't connected: nothing is being delivered"></span>{% endif %}</a>
+      <a href="{% url 'admin:index' %}">Django admin</a>
+      <a class="btn btn--primary btn--sm tabs__cta" href="{% url 'dashboard:job_create' %}">Post a role</a>
+    {% endwith %}
+  </nav>
+  {% block dash %}{% endblock %}
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "dashboard/base.html" %}
+{% load jobs_extras %}
+{% block head_title %}Applications{% endblock %}
+{% block dash %}
+<section class="panel">
+  <div class="panel__head">
+    <h1 class="panel__title">Applications{% if job %} for {{ job.title }}{% endif %}</h1>
+    <form method="get" class="filters">
+      <select name="job" aria-label="Role" onchange="this.form.submit()">
+        <option value="">All roles</option>
+        {% for j in jobs %}<option value="{{ j.pk }}" {% if job and j.pk == job.pk %}selected{% endif %}>{{ j.title }}, {{ j.location }}</option>{% endfor %}
+      </select>
+      <select name="method" aria-label="How they applied" onchange="this.form.submit()">
+        <option value="">Any method</option>
+        {% for v, l in methods %}<option value="{{ v }}" {% if v == method %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select>
+    </form>
+  </div>
+  <p class="field__help">An entry means the candidate opened a pre-filled email or the company link. Check your inbox at the role's apply address for the email itself.</p>
+
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack table--list">
+      <thead><tr><th>Candidate</th><th>Role</th><th>Method</th><th>Profile</th><th>When</th><th><span class="sr-only">Contact</span></th></tr></thead>
+      <tbody>
+        {% for a in page.object_list %}
+        <tr>
+          <td data-label="Candidate">
+            {% if a.user and not a.user.is_staff %}<a class="table__title" href="{% url 'dashboard:candidate' a.user_id %}">{{ a.name|default:a.user.email }}</a>{% else %}<span class="table__title">{{ a.name|default:"Not given" }}</span>{% endif %}
+            <span class="table__sub">{% if a.email %}<a href="mailto:{{ a.email }}">{{ a.email }}</a>{% endif %}{% if a.phone %} {{ a.phone }}{% endif %}</span>
+          </td>
+          <td data-label="Role"><a href="{% url 'dashboard:job_edit' a.job_id %}">{{ a.job.title }}</a><span class="table__sub">{{ a.job.code }}</span></td>
+          <td data-label="Method">{{ a.get_method_display }}</td>
+          <td data-label="Profile">
+            {% if a.user and a.user.profile %}
+              {% with p=a.user.profile %}
+                {% if p.current_role %}{{ p.current_role }}{% endif %}
+                <span class="table__sub">
+                  {% if p.experience %}{{ p.experience }}{% endif %}
+                  {% if p.linkedin_url %} <a href="{{ p.linkedin_url }}" target="_blank" rel="noopener">LinkedIn</a>{% endif %}
+                  {% if a.resume_id %} <a href="{% url 'dashboard:resume_file' a.resume_id %}" target="_blank" rel="noopener" title="Resume sent with this application">{{ a.resume.title }}</a>{% elif p.active_resume_id %} <a href="{% url 'dashboard:resume_file' p.active_resume_id %}" target="_blank" rel="noopener">Resume</a>{% elif p.resume_link %} <a href="{{ p.resume_link }}" target="_blank" rel="noopener">Resume</a>{% endif %}
+                </span>
+              {% endwith %}
+            {% else %}<span class="table__sub">Applied without signing in</span>{% endif %}
+          </td>
+          <td data-label="When">{{ a.created_at|date:"j M, H:i" }}</td>
+          <td class="actions" data-label="">
+            <div class="acts">
+              {% if a.user and not a.user.is_staff %}<a class="act act--edit" href="{% url 'dashboard:thread' a.user_id %}?job={{ a.job_id }}">{% include "partials/icon.html" with name="message" %}Message</a>{% endif %}
+              {% with email=a.contact_email phone=a.contact_phone %}
+                {% if email %}<a class="act act--view" href="mailto:{{ email }}?subject={{ 'About your application: '|add:a.job.title|urlencode }}">{% include "partials/icon.html" with name="email" %}Email</a>{% endif %}
+                {% if phone|whatsapp %}<a class="act act--wa" href="https://wa.me/{{ phone|whatsapp }}" target="_blank" rel="noopener">{% include "partials/icon.html" with name="whatsapp" %}WhatsApp</a>{% endif %}
+                {% if phone %}<a class="act act--neutral" href="tel:{{ phone }}">{% include "partials/icon.html" with name="call" %}Call</a>{% endif %}
+              {% endwith %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?{% if job %}job={{ job.pk }}&{% endif %}{% if method %}method={{ method }}&{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?{% if job %}job={{ job.pk }}&{% endif %}{% if method %}method={{ method }}&{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% else %}
+    <div class="empty empty--inset"><h3>No applications yet</h3><p>They appear here when candidates open the apply email or the company link.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

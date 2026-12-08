@@ -1,0 +1,8 @@
+{% with share_url=request.scheme|add:"://"|add:request.get_host|add:job.get_absolute_url %}
+<button type="button" class="act act--view{% if not label %} act--icon{% endif %} share-btn" data-share
+        data-url="{{ share_url }}" data-title="{{ job.title }} at {{ job.company_name }}"
+        data-text="{{ job.title }} at {{ job.company_name }}{% if job.location %} ({{ job.location }}){% endif %}. Apply here:"
+        aria-haspopup="menu" aria-expanded="false" aria-label="Share {{ job.title }}" title="Share this job">
+  {% include "partials/icon.html" with name="share" %}{% if label %}<span>Share</span>{% endif %}
+</button>
+{% endwith %}

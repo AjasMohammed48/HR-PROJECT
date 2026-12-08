@@ -1,0 +1,74 @@
+{# Hero card deck: best-matching roles for the signed-in candidate, newest roles otherwise. #}
+<section class="deck" data-deck aria-roledescription="carousel" aria-label="{% if deck_scored %}Roles that match your profile{% else %}Newest roles{% endif %}">
+  <div class="deck__head">
+    <p class="deck__title">
+      {% if deck_scored %}<span class="deck__spark" aria-hidden="true"></span>Your best matches{% else %}New roles{% endif %}
+    </p>
+    {% if deck|length > 1 %}
+      <div class="deck__controls">
+        <button type="button" class="deck__btn" data-deck-prev aria-label="Previous role">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="deck__btn" data-deck-pause aria-label="Pause" aria-pressed="false">
+          <svg class="i-pause" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6v12M15 6v12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+          <svg class="i-play" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>
+        </button>
+        <button type="button" class="deck__btn" data-deck-next aria-label="Next role">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="deck__stack" data-deck-stack>
+    {% for c in deck %}
+      <article class="deck__card{% if c.score is not None %} deck__card--scored{% endif %}" aria-roledescription="slide" aria-label="{{ forloop.counter }} of {{ deck|length }}: {{ c.job.title }}">
+        <div class="deck__top">
+          <div class="deck__who">
+            <p class="deck__company">{{ c.job.company_name }}</p>
+            <h3 class="deck__role"><a href="{{ c.job.get_absolute_url }}">{{ c.job.title }}</a></h3>
+            <p class="deck__meta">{% if c.job.location %}{{ c.job.location }}, {% endif %}{{ c.job.get_work_mode_display }}, {{ c.job.get_employment_type_display }}</p>
+          </div>
+          {% if c.score is not None %}
+            <div class="ring{% if c.score >= 75 %} ring--high{% elif c.score >= 50 %} ring--mid{% endif %}" style="--p: {{ c.score }}" role="img" aria-label="{{ c.score }}% match">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring__track" cx="32" cy="32" r="26"/><circle class="ring__fg" cx="32" cy="32" r="26"/></svg>
+              <span class="ring__n">{{ c.score }}<small>%</small></span>
+              <span class="ring__k">match</span>
+            </div>
+          {% elif c.job.is_new %}
+            <span class="flag">New</span>
+          {% endif %}
+        </div>
+
+        <ul class="deck__tags" role="list">
+          {% if c.job.salary %}<li class="tag tag--pay">{{ c.job.salary }}</li>{% endif %}
+          {% if c.job.experience %}<li class="tag">{{ c.job.experience }}{% if c.job.experience|length < 4 %} yrs{% endif %}</li>{% endif %}
+          {% if c.job.openings > 1 %}<li class="tag">{{ c.job.openings }} openings</li>{% endif %}
+        </ul>
+        {% if not c.matched and not c.missing and c.job.card_summary %}<p class="deck__summary">{{ c.job.card_summary }}</p>{% endif %}
+        {% if c.matched or c.missing %}
+          <ul class="deck__skills" role="list">
+            {% for s in c.matched %}<li class="sk sk--yes"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ s }}<span class="sr-only"> (you have this)</span></li>{% endfor %}
+            {% for s in c.missing %}<li class="sk">{{ s }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+
+        <div class="deck__foot">
+          {% if c.reasons %}<p class="deck__why">{{ c.reasons|join:", " }}</p>{% elif c.job.closes_on %}<p class="deck__why">Apply by {{ c.job.closes_on|date:"j M" }}</p>{% else %}<p class="deck__why">Posted {{ c.job.created_at|date:"j M" }}</p>{% endif %}
+          <a class="btn btn--apply btn--sm" href="{{ c.job.get_absolute_url }}#apply">Apply now</a>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  {% if deck|length > 1 %}
+    <div class="deck__dots" aria-hidden="true">{% for c in deck %}<span data-dot></span>{% endfor %}</div>
+  {% endif %}
+
+  {% if not deck_scored %}
+    <p class="deck__cta">
+      {% if user.is_authenticated %}<a href="{% url 'jobs:profile' %}">Add your skills</a> to see how well you match each role.
+      {% else %}<a href="{% url 'account_login' %}?next=/">Sign in</a> and add your skills to see your match for each role.{% endif %}
+    </p>
+  {% endif %}
+</section>

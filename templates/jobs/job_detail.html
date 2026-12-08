@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% load static assets %}
+{% block head_title %}{{ job.title }}{% if job.location %}, {{ job.location }}{% endif %}{% endblock %}
+{% block og_type %}article{% endblock %}
+{% block og_title %}{{ job.title }} at {{ job.company_name }}{% if job.location %}, {{ job.location }}{% endif %}{% endblock %}
+{% block og_description %}{{ job.card_summary|default:"Apply in one email or WhatsApp message." }}{% endblock %}
+{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% url 'jobs:share_image' job.slug %}?v={{ job.updated_at|date:"U" }}{% endblock %}
+{% block meta_description %}{{ job.card_summary|default:job.title }}{% endblock %}
+{% block content %}
+<div class="wrap detail">
+  <article class="detail__main">
+    <p class="crumb"><a class="act act--neutral" href="{% url 'jobs:list' %}">{% include "partials/icon.html" with name="back" %}All open roles</a></p>
+    {% if job.status != 'open' %}
+      <p class="banner">{% if job.status == 'draft' %}Draft. Only staff can see this page.{% else %}This role is closed and no longer taking applications.{% endif %}</p>
+    {% elif not job.is_accepting %}
+      <p class="banner">Applications for this role closed on {{ job.closes_on|date:"j M Y" }}.</p>
+    {% endif %}
+
+    <div class="detail__head">
+      <div>
+        <h1 class="detail__title">{{ job.title }}</h1>
+        <p class="detail__company">{{ job.company_name }}{% if job.department %}, {{ job.department }}{% endif %}{% if job.location %}<span class="detail__loc">{{ job.location }}</span>{% endif %}</p>
+      </div>
+      <div class="detail__actions">
+        {% include "partials/share_button.html" with label=True %}
+        {% include "partials/save_button.html" with label=True %}
+      </div>
+    </div>
+
+    {% if my_match %}
+      <section class="fit" aria-label="How well you match this role">
+        <div class="ring{% if my_match.score >= 75 %} ring--high{% elif my_match.score >= 50 %} ring--mid{% endif %} fit__ring" style="--p: {{ my_match.score }}" role="img" aria-label="{{ my_match.score }}% match">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="ring__track" cx="32" cy="32" r="26"/><circle class="ring__fg" cx="32" cy="32" r="26"/></svg>
+          <span class="ring__n">{{ my_match.score }}<small>%</small></span><span class="ring__k">match</span>
+        </div>
+        <div class="fit__body">
+          <p class="fit__title">{% if my_match.score >= 75 %}Strong match for your profile{% elif my_match.score >= 50 %}Good match for your profile{% else %}Partial match for your profile{% endif %}</p>
+          {% if my_match.reasons %}<p class="fit__why">{{ my_match.reasons|join:", " }}</p>{% endif %}
+          {% if my_match.matched or my_match.missing %}
+            <ul class="deck__skills fit__skills" role="list">
+              {% for s in my_match.matched %}<li class="sk sk--yes"><svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>{{ s }}</li>{% endfor %}
+              {% for s in my_match.missing %}<li class="sk">{{ s }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+          {% if my_match.missing %}<p class="fit__tip">Have {{ my_match.missing|join:" or " }}? <a href="{% url 'jobs:profile' %}?next={{ job.get_absolute_url|urlencode }}">Add it to your profile</a> to raise your match.</p>{% endif %}
+        </div>
+      </section>
+    {% elif user.is_authenticated and not user.is_staff %}
+      <p class="fit fit--empty"><a href="{% url 'jobs:profile' %}?next={{ job.get_absolute_url|urlencode }}">Add your skills and city</a> to see how well you match this role.</p>
+    {% endif %}
+
+    <dl class="facts">
+      {% if job.location %}<div><dt>Location</dt><dd>{{ job.location }}</dd></div>{% endif %}
+      <div><dt>Work mode</dt><dd>{{ job.get_work_mode_display }}</dd></div>
+      <div><dt>Job type</dt><dd>{{ job.get_employment_type_display }}</dd></div>
+      {% if job.experience %}<div><dt>Experience</dt><dd>{{ job.experience }}</dd></div>{% endif %}
+      {% if job.salary %}<div><dt>Salary</dt><dd>{{ job.salary }}</dd></div>{% endif %}
+      <div><dt>Openings</dt><dd>{{ job.openings }}</dd></div>
+      {% if job.closes_on %}<div><dt>Apply by</dt><dd>{{ job.closes_on|date:"j M Y" }}</dd></div>{% endif %}
+    </dl>
+
+    <section class="prose">
+      {% if job.description %}
+        <h2>About the role</h2>
+        {{ job.description|linebreaks }}
+      {% elif job.summary %}
+        <p class="prose__lead">{{ job.summary }}</p>
+      {% endif %}
+      {% if job.responsibility_list %}
+        <h2>What you'll do</h2>
+        <ul>{% for item in job.responsibility_list %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if job.requirement_list %}
+        <h2>What we're looking for</h2>
+        <ul>{% for item in job.requirement_list %}<li>{{ item }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if job.skill_list %}
+        <h2>Skills</h2>
+        <ul class="chips" role="list">{% for s in job.skill_list %}<li>{{ s }}</li>{% endfor %}</ul>
+      {% endif %}
+    </section>
+
+    {% if user.is_staff %}
+      <p class="staff-edit"><a class="act act--edit" href="{% url 'dashboard:job_edit' job.pk %}">{% include "partials/icon.html" with name="edit" %}Edit this role</a></p>
+    {% endif %}
+  </article>
+
+  <aside class="detail__aside" id="apply" aria-labelledby="apply-heading">
+    {% if job.is_accepting %}
+      <div class="apply">
+        <h2 id="apply-heading" class="apply__title">Apply for this role</h2>
+
+        {% if job.quick_apply %}
+          {% if profile and profile_has_details %}
+            <p class="apply__source">Your details are filled in from <a href="{% url 'jobs:profile' %}?next={{ job.get_absolute_url|urlencode }}">your profile</a>. Edit anything below before sending.</p>
+          {% else %}
+            <div class="quick" data-quick>
+              <p class="apply__source">
+                {% if user.is_authenticated %}
+                  Add a few details to fill your application, or <a href="{% url 'jobs:profile' %}?next={{ job.get_absolute_url|urlencode }}">complete your profile</a> once and reuse it for every role.
+                {% else %}
+                  Add a few details to fill your application. <a href="{% url 'account_login' %}?next={{ job.get_absolute_url|urlencode }}">Sign in</a> to save them for next time.
+                {% endif %}
+              </p>
+              <div class="resume-fill" data-resume-fill data-url="{% url 'jobs:resume_read' %}">
+                {% csrf_token %}
+                <label class="act act--ok resume-fill__btn">
+                  {% include "partials/icon.html" with name="upload" %}<span data-resume-fill-label>Fill from my resume</span>
+                  <input type="file" accept=".pdf,.docx" data-resume-fill-input class="sr-only">
+                </label>
+                <span class="resume-fill__hint">PDF or Word. Read once to fill these boxes, not stored.</span>
+                <p class="resume-fill__status" data-resume-fill-status role="status" hidden></p>
+              </div>
+              <div class="quick__fields" data-quick-fields>
+                <label>Full name<input name="name" autocomplete="name" value="{{ apply_data.candidate.name }}"></label>
+                <label>Email<input name="email" type="email" autocomplete="email" value="{{ apply_data.candidate.email }}"></label>
+                <div class="quick__phone">
+                  <span id="qp-label">Mobile number</span>
+                  <div class="phone" data-phone>
+                    <span class="phone__cc">
+                      <span class="phone__cc-label" aria-hidden="true" data-cc-label>+{{ phone_cc }}</span>
+                      <select data-phone-cc aria-label="Country code">
+                        {% for code, label in country_codes %}<option value="{{ code }}"{% if code == phone_cc %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                      </select>
+                    </span>
+                    <input data-phone-local type="tel" inputmode="tel" autocomplete="tel-national" placeholder="98765 43210" value="{{ phone_local }}" aria-labelledby="qp-label">
+                  </div>
+                </div>
+                <label>Total experience<input name="experience" placeholder="e.g. 4 years" value="{{ apply_data.candidate.experience }}"></label>
+                <label>Current role<input name="current_role" placeholder="e.g. Accountant at ABC Ltd" value="{{ apply_data.candidate.current_role }}"></label>
+                <label>LinkedIn<input name="linkedin" type="url" placeholder="https://linkedin.com/in/…" value="{{ apply_data.candidate.linkedin }}"></label>
+              </div>
+              <button type="button" class="linkish quick__skip" data-skip>Skip and write it myself</button>
+            </div>
+          {% endif %}
+
+          {% if apply_data.resumes %}
+            <div class="resume-pick">
+              <label for="resume-pick">Resume to include</label>
+              <select id="resume-pick" data-resume-pick>
+                {% for r in apply_data.resumes %}
+                  <option value="{{ forloop.counter0 }}"{% if r.id and r.id == active_resume_id %} selected{% elif not active_resume_id and not r.id %} selected{% endif %}>{{ r.title }}{% if r.id and r.id == active_resume_id %} (active){% endif %}</option>
+                {% endfor %}
+              </select>
+              <a class="act act--neutral resume-pick__manage" href="{% url 'jobs:profile' %}#resumes" title="Manage your resumes">{% include "partials/icon.html" with name="edit" %}Manage</a>
+            </div>
+          {% elif user.is_authenticated %}
+            <p class="apply__source"><a href="{% url 'jobs:profile' %}#resumes">Upload your resume</a> and a link to it is added to every application.</p>
+          {% endif %}
+
+          <div class="compose" data-compose>
+            <div class="compose__bar">
+              <span>Your application</span>
+              <button type="button" class="linkish compose__reset" data-reset hidden>Undo my edits</button>
+            </div>
+            {% if job.accepts_email %}<div class="compose__row"><span class="compose__k">To</span><span class="compose__v">{{ job.apply_email }}</span></div>{% endif %}
+            {% if job.accepts_email and job.cc_email %}<div class="compose__row"><span class="compose__k">Cc</span><span class="compose__v">{{ job.cc_email }}</span></div>{% endif %}
+            {% if job.accepts_whatsapp %}<div class="compose__row"><span class="compose__k">WhatsApp</span><span class="compose__v">{{ job.whatsapp_display }}</span></div>{% endif %}
+            <label class="compose__row"><span class="compose__k">Subject</span><input class="compose__subject" data-subject value="{{ subject }}"></label>
+            <label class="sr-only" for="compose-body">Message</label>
+            <textarea id="compose-body" class="compose__body" data-body rows="14">{{ body }}</textarea>
+          </div>
+
+          <div class="send">
+            {% if job.accepts_email %}
+              <a class="btn btn--apply btn--block" data-send="gmail" target="_blank" rel="noopener" href="#">Open in Gmail</a>
+            {% endif %}
+            {% if job.accepts_whatsapp %}
+              <a class="btn btn--wa btn--block" data-send="whatsapp" target="_blank" rel="noopener" href="#">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3 4.8 4.2 1.8.8 2.5.8 3.4.7.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.5-.3z"/></svg>
+                Send on WhatsApp
+              </a>
+            {% endif %}
+            <div class="send__alt{% if not job.accepts_email %} send__alt--one{% endif %}">
+              {% if job.accepts_email %}
+                <a class="btn btn--ghost btn--sm" data-send="mailto" href="#">Mail app</a>
+                <a class="btn btn--ghost btn--sm" data-send="outlook" target="_blank" rel="noopener" href="#">Outlook</a>
+              {% endif %}
+              <button type="button" class="btn btn--ghost btn--sm" data-send="copy">Copy</button>
+            </div>
+            <p class="send__note">{% if apply_data.resumes %}A link to your resume is included. You can attach the file as well{% else %}Attach your resume before you press send{% endif %}{% if job.accepts_whatsapp %}. On WhatsApp, use the paperclip{% endif %}.</p>
+            <p class="send__copied" data-copied hidden role="status">Copied. Paste it into any {% if job.accepts_email %}mail app{% if job.accepts_whatsapp %} or WhatsApp{% endif %}{% else %}chat{% endif %}.</p>
+          </div>
+        {% endif %}
+
+        {% if job.accepts_link %}
+          {% if job.quick_apply %}<p class="apply__or">Prefer the company's form?</p>{% endif %}
+          <a class="btn {% if job.quick_apply %}btn--ghost{% else %}btn--apply{% endif %} btn--block" href="{% url 'jobs:apply_link' job.slug %}" target="_blank" rel="noopener">Apply on the company site</a>
+        {% endif %}
+
+        {% if not job.quick_apply and not job.accepts_link %}
+          <p class="note">This role has no apply option yet. Write to <a href="mailto:{{ COMPANY_EMAIL }}?subject={{ subject|urlencode }}">{{ COMPANY_EMAIL }}</a> with the job title in the subject.</p>
+        {% endif %}
+      </div>
+      {{ apply_data|json_script:"apply-data" }}
+    {% else %}
+      <div class="apply apply--closed">
+        <h2 id="apply-heading" class="apply__title">Not taking applications</h2>
+        <p><a href="{% url 'jobs:list' %}">See roles that are open now</a>.</p>
+      </div>
+    {% endif %}
+
+    <div class="ask">
+      <h2>Questions about this role?</h2>
+      <p>Ask before you apply. We'll know which role you mean.</p>
+      {% with q_subject="Question about "|add:job.title %}
+        {% include "partials/contact_links.html" with subject=q_subject uid="ask" %}
+      {% endwith %}
+    </div>
+
+    {% if related %}
+      <div class="related">
+        <h2>Similar roles</h2>
+        <ul role="list">
+          {% for r in related %}<li><a href="{{ r.get_absolute_url }}">{{ r.title }}</a><span>{{ r.location }}</span></li>{% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+  </aside>
+</div>
+
+{% if job.is_accepting %}
+  <div class="mobile-apply"><a class="btn btn--apply btn--block" href="#apply">Apply for this role</a></div>
+{% endif %}
+{% endblock %}
+{% block extra_body %}
+  <script src="{% asset 'js/save.js' %}" defer></script>
+  <script src="{% asset 'js/share.js' %}" defer></script>
+  {% if job.is_accepting and job.quick_apply %}<script src="{% asset 'js/apply.js' %}" defer></script>{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "errors/base.html" %}
+{% block head_title %}{% if missing_job %}Role not available{% else %}Page not found{% endif %}{% endblock %}
+{% block code %}404{% endblock %}
+{% block bounce_status %}{% if missing_job %}Role not found{% else %}Address not found{% endif %}{% endblock %}
+{% block bounce_note %}{% if missing_job %}This opening may have been filled or taken down.{% else %}Nothing lives at this address.{% endif %}{% endblock %}
+
+{% block err_title %}{% if missing_job %}This role isn't available any more{% else %}We couldn't find that page{% endif %}{% endblock %}
+
+{% block err_lede %}
+  {% if missing_job %}
+    <p>It may have been filled or taken down. The roles below are open now, or search for something similar.</p>
+  {% else %}
+    <p>The link may be mistyped or out of date. Search for a role, or pick one of the open roles below.</p>
+  {% endif %}
+{% endblock %}
+
+{% block err_extra %}
+  <form class="err__search" method="get" action="{% url 'jobs:list' %}" role="search">
+    <label class="sr-only" for="err-q">Role, skill or company</label>
+    <input id="err-q" class="input" type="search" name="q" placeholder="Role, skill or company">
+    <button class="btn btn--primary" type="submit">Search roles</button>
+  </form>
+
+  {% if open_jobs %}
+    <div class="err__jobs">
+      <h2 class="err__sub">Open now</h2>
+      <ul role="list">
+        {% for j in open_jobs %}
+          <li><a href="{{ j.get_absolute_url }}">{{ j.title }}</a><span>{{ j.company_name }}{% if j.location %}, {{ j.location }}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block err_actions %}
+  <a class="btn btn--apply" href="{% url 'jobs:list' %}">See all open roles</a>
+  {% if user.is_authenticated and not user.is_staff %}<a class="btn btn--ghost" href="{% url 'jobs:saved' %}">Saved jobs</a>{% endif %}
+  {% if user.is_staff %}<a class="btn btn--ghost" href="{% url 'dashboard:home' %}">Dashboard</a>{% endif %}
+  <p class="err__help">Still stuck? Email <a href="mailto:{{ COMPANY_EMAIL }}">{{ COMPANY_EMAIL }}</a>{% if CONTACT.instagram_dm %} or <a href="{{ CONTACT.instagram_dm }}" target="_blank" rel="noopener">message us on Instagram</a>{% endif %}.</p>
+{% endblock %}

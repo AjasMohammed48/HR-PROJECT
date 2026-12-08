@@ -1,0 +1,127 @@
+{% extends "dashboard/base.html" %}
+{% load static assets %}
+{% block head_title %}{% if job %}Edit {{ job.title }}{% else %}Post a role{% endif %}{% endblock %}
+{% block dash %}
+<div class="form-head">
+  <h1 class="page-title">{% if job %}Edit {{ job.title }}{% else %}Post a role{% endif %}</h1>
+  <p class="page-lede">{% if job %}{{ job.code }}. <a class="act act--view" href="{{ job.get_absolute_url }}" target="_blank" rel="noopener">{% include "partials/icon.html" with name="external" %}View the public page</a>{% else %}Only the job title is required. Add the basics and publish, or open “More details” to fill in the full posting. You can come back and add more any time.{% endif %}</p>
+</div>
+
+{% if form.errors %}<p class="banner banner--error">Some fields need attention. They're marked below.</p>{% endif %}
+
+<form method="post" class="form-grid job-form"{% if job %} data-code="{{ job.code }}"{% endif %}>
+  {% csrf_token %}
+  <fieldset>
+    <legend>Basic details</legend>
+    {% include "partials/field.html" with field=form.title wide=True %}
+    {% include "partials/field.html" with field=form.company %}
+    {% include "partials/field.html" with field=form.location %}
+    {% include "partials/field.html" with field=form.employment_type %}
+    {% include "partials/field.html" with field=form.work_mode %}
+    {% include "partials/field.html" with field=form.summary wide=True %}
+  </fieldset>
+
+  <fieldset data-apply-settings>
+    <legend>Where applications go</legend>
+    <div class="channels field--wide" role="group" aria-labelledby="channels-label">
+      <p id="channels-label" class="field__help">Pick one or more. Candidates get a button for each.</p>
+      <div class="channels__opts">
+        <label class="channel" for="{{ form.apply_by_email.id_for_label }}">
+          {{ form.apply_by_email }}
+          <span class="channel__icon channel__icon--email" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+          <span class="channel__body"><strong>Email</strong><small>Opens a ready-made email to your inbox</small></span>
+        </label>
+        <label class="channel" for="{{ form.apply_by_whatsapp.id_for_label }}">
+          {{ form.apply_by_whatsapp }}
+          <span class="channel__icon channel__icon--wa" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3c-.3.3-1 1-1 2.3s1 2.7 1.1 2.9c.1.2 2 3 4.8 4.2 1.8.8 2.5.8 3.4.7.6-.1 1.6-.7 1.8-1.3.2-.6.2-1.2.2-1.3-.1-.1-.3-.2-.5-.3z"/></svg></span>
+          <span class="channel__body"><strong>WhatsApp</strong><small>Opens a ready-made WhatsApp message to your number</small></span>
+        </label>
+        <label class="channel" for="{{ form.apply_by_link.id_for_label }}">
+          {{ form.apply_by_link }}
+          <span class="channel__icon channel__icon--link" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+          <span class="channel__body"><strong>Company link</strong><small>Sends them to your careers page or form</small></span>
+        </label>
+      </div>
+      {% for error in form.apply_by_email.errors %}<p class="field__error">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="field-group" data-for="email">
+      {% include "partials/field.html" with field=form.apply_email %}
+      {% include "partials/field.html" with field=form.cc_email %}
+    </div>
+    <div class="field-group" data-for="whatsapp">
+      {% include "partials/field.html" with field=form.apply_whatsapp %}
+    </div>
+    <div class="field-group" data-for="link">
+      {% include "partials/field.html" with field=form.apply_url wide=True %}
+    </div>
+  </fieldset>
+
+  <details class="more" {% if job or form.errors %}open{% endif %}>
+    <summary class="more__summary">
+      <span class="more__title">More details</span>
+      <span class="more__hint">Salary, experience, full description, requirements, closing date and the application message. All optional.</span>
+    </summary>
+    <div class="more__body">
+      <fieldset>
+        <legend>Role details</legend>
+        {% include "partials/field.html" with field=form.department %}
+        {% include "partials/field.html" with field=form.experience %}
+        {% include "partials/field.html" with field=form.salary %}
+        {% include "partials/field.html" with field=form.openings %}
+        {% include "partials/field.html" with field=form.closes_on %}
+      </fieldset>
+
+      <fieldset>
+        <legend>Description</legend>
+        {% include "partials/field.html" with field=form.description wide=True %}
+        {% include "partials/field.html" with field=form.responsibilities %}
+        {% include "partials/field.html" with field=form.requirements %}
+        {% include "partials/field.html" with field=form.skills wide=True %}
+      </fieldset>
+
+      <fieldset data-for="email whatsapp">
+        <legend>Application message</legend>
+        <p class="field__help field--wide">Candidates get this message ready to send by email or WhatsApp. On WhatsApp the subject becomes the first line. The default works for most roles.</p>
+        <div class="template-editor">
+          <div class="template-editor__inputs">
+            {% include "partials/field.html" with field=form.email_subject wide=True %}
+            {% include "partials/field.html" with field=form.email_body wide=True %}
+            <div class="placeholders">
+              <p class="field__help">Click to insert at the cursor:</p>
+              <ul class="chips chips--buttons" role="list">
+                {% for key, label in placeholders.items %}<li><button type="button" data-insert="{{ '{' }}{{ key }}{{ '}' }}" title="{{ label }}">{{ '{' }}{{ key }}{{ '}' }}</button></li>{% endfor %}
+              </ul>
+            </div>
+          </div>
+          <div class="template-editor__preview" aria-live="polite">
+            <p class="preview__label">What a candidate with a filled profile sees</p>
+            <div class="compose compose--preview">
+              <div class="compose__row"><span class="compose__k">Subject</span><span class="compose__v" data-preview-subject></span></div>
+              <pre class="compose__body compose__body--static" data-preview-body></pre>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+  </details>
+
+  <fieldset>
+    <legend>Publishing</legend>
+    {% include "partials/field.html" with field=form.status %}
+    {% include "partials/field.html" with field=form.is_featured %}
+  </fieldset>
+
+  <div class="form-actions">
+    <button class="btn btn--primary" type="submit">{% if job %}Save changes{% else %}Save role{% endif %}</button>
+    <a class="btn btn--ghost" href="{% url 'dashboard:home' %}">Cancel</a>
+    {% if job %}
+      <button class="act act--delete form-actions__end" type="submit" form="delete-form">{% include "partials/icon.html" with name="delete" %}Delete role</button>
+    {% endif %}
+  </div>
+</form>
+{% if job %}
+  <form id="delete-form" method="post" action="{% url 'dashboard:job_delete' job.pk %}" data-confirm="Delete “{{ job.title }}”?{% with n=job.applications.count %}{% if n %} Its {{ n }} application record{{ n|pluralize }} will be deleted too.{% endif %}{% endwith %} This can't be undone. To stop applications but keep the records, set Status to Closed instead.">{% csrf_token %}</form>
+
+{% endif %}
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/job_form.js' %}" defer></script><script src="{% asset 'js/skills.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "dashboard/base.html" %}
+{% block head_title %}Email{% endblock %}
+{% block dash %}
+<div class="email-page">
+  <section class="panel email-status{% if connected %} email-status--ok{% else %} email-status--off{% endif %}" aria-labelledby="em-h">
+    <div class="email-status__head">
+      <span class="email-status__icon" aria-hidden="true">{% if connected %}{% include "partials/icon.html" with name="publish" %}{% else %}{% include "partials/icon.html" with name="email" %}{% endif %}</span>
+      <div>
+        <h1 id="em-h" class="panel__title">{% if connected %}Email is connected{% else %}Email isn't connected yet{% endif %}</h1>
+        <p class="field__help">{% if connected %}Job alerts, messages and password resets are delivered to people's inboxes.{% else %}Job alerts, messages and password resets are only written to <code>logs/server.log</code>. Nobody receives them until you connect an email account.{% endif %}</p>
+      </div>
+    </div>
+    {% if connected %}
+      <dl class="candidate__facts candidate__facts--grid">
+        <div><dt>Mail server</dt><dd>{{ host }}:{{ port }}</dd></div>
+        <div><dt>Signed in as</dt><dd>{{ smtp_user }}</dd></div>
+        <div><dt>Emails come from</dt><dd>{{ from_email }}</dd></div>
+        <div><dt>Replies go to</dt><dd>{{ reply_to }}</dd></div>
+      </dl>
+    {% endif %}
+  </section>
+
+  {% if not connected %}
+  <section class="panel" aria-labelledby="setup-h">
+    <h2 id="setup-h" class="panel__title panel__title--sm">Connect Gmail in 3 steps</h2>
+    <ol class="steps">
+      <li><strong>Make an App Password.</strong> In your Google Account open Security, turn on 2-Step Verification, then open <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener">App passwords</a> and create one called “Tharick HR”. Google shows 16 letters.</li>
+      <li><strong>Add it to <code>.env</code></strong> in the <code>tharickhr</code> folder. The Gmail lines are already there; fill in the two that are empty:
+        <pre class="code">EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=1
+EMAIL_HOST_USER=<em>your-address@gmail.com</em>
+EMAIL_HOST_PASSWORD=<em>the 16-letter app password</em></pre>
+      </li>
+      <li><strong>Restart the site</strong>: close the Terminal window running it and double-click <code>start.command</code>. Then come back here and press <em>Send test email</em>.</li>
+    </ol>
+    <p class="field__help">Free Gmail sends up to about 500 emails a day. For more, use a business email service (Zoho, Outlook, Brevo, Amazon SES) and put its SMTP details in the same lines.</p>
+  </section>
+  {% endif %}
+
+  <div class="email-grid">
+    <section class="panel" aria-labelledby="test-h">
+      <h2 id="test-h" class="panel__title panel__title--sm">Send a test email</h2>
+      <form method="post" class="stack">
+        {% csrf_token %}<input type="hidden" name="action" value="test">
+        <label class="field__help" for="test-to">Send to</label>
+        <input id="test-to" class="input" type="email" name="to" value="{{ request.user.email }}" placeholder="you@example.com" required>
+        <button class="btn btn--primary" type="submit">{% include "partials/icon.html" with name="email" %}Send test email</button>
+      </form>
+    </section>
+    <section class="panel" aria-labelledby="pending-h">
+      <h2 id="pending-h" class="panel__title panel__title--sm">Job alerts waiting</h2>
+      <p class="email-count">{{ waiting }}</p>
+      <p class="field__help">{% if waiting %}Candidates who should hear about an open role but haven't been emailed yet{% if not connected %}, because email isn't connected{% endif %}.{% else %}Everyone has been told about the open roles.{% endif %}</p>
+      <form method="post">
+        {% csrf_token %}<input type="hidden" name="action" value="pending">
+        <button class="btn {% if connected and waiting %}btn--apply{% else %}btn--ghost{% endif %}" type="submit"{% if not waiting %} disabled{% endif %}>Send pending job alerts</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

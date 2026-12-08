@@ -1,0 +1,76 @@
+{% extends "dashboard/base.html" %}
+{% block head_title %}Candidates{% endblock %}
+{% block dash %}
+<section class="panel dash-page">
+  <div class="panel__head">
+    <h1 class="panel__title">Candidates</h1>
+    <form method="get" class="filters">
+      {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+      <input type="search" name="q" value="{{ q }}" placeholder="Name, email, phone or skill" aria-label="Search candidates">
+    </form>
+  </div>
+  <nav class="seg seg--spaced" aria-label="Filter by status">
+    <a href="?{% if q %}q={{ q|urlencode }}{% endif %}" {% if not status %}aria-current="page"{% endif %}>All {{ counts.all }}</a>
+    <a href="?status=active{% if q %}&q={{ q|urlencode }}{% endif %}" {% if status == 'active' %}aria-current="page"{% endif %}>Active {{ counts.active }}</a>
+    <a href="?status=suspended{% if q %}&q={{ q|urlencode }}{% endif %}" {% if status == 'suspended' %}aria-current="page"{% endif %}>Suspended {{ counts.suspended }}</a>
+  </nav>
+
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="table table--stack table--list">
+      <thead><tr><th>Candidate</th><th>Status</th><th>Signed up with</th><th class="num">Applications</th><th>Joined</th><th>Last sign-in</th><th><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+        {% for u in page.object_list %}
+        <tr>
+          <td data-label="Candidate">
+            <a class="table__title" href="{% url 'dashboard:candidate' u.pk %}">{{ u.profile.full_name|default:u.get_full_name|default:u.email|default:u.get_username }}</a>
+            <span class="table__sub">{{ u.email }}{% if u.profile.phone %}, {{ u.profile.phone }}{% endif %}</span>
+          </td>
+          <td data-label="Status">
+            {% if u.is_active %}<span class="pill pill--open">Active</span>{% else %}<span class="pill pill--closed">Suspended</span>{% if u.profile.suspended_at %}<span class="table__sub">since {{ u.profile.suspended_at|date:"j M" }}</span>{% endif %}{% endif %}
+          </td>
+          <td data-label="Signed up with">{{ u.methods|join:", " }}</td>
+          <td class="num" data-label="Applications">{{ u.app_count }}</td>
+          <td data-label="Joined">{{ u.date_joined|date:"j M Y" }}</td>
+          <td data-label="Last sign-in">{% if u.last_login %}{{ u.last_login|date:"j M, H:i" }}{% else %}Never{% endif %}</td>
+          <td class="actions" data-label="">
+            <div class="acts">
+              <a class="act act--view" href="{% url 'dashboard:candidate' u.pk %}">{% include "partials/icon.html" with name="view" %}View</a>
+              <a class="act act--edit" href="{% url 'dashboard:thread' u.pk %}">{% include "partials/icon.html" with name="message" %}Message</a>
+              <form method="post" action="{% url 'dashboard:candidate_status' u.pk %}"{% if u.is_active %} data-confirm="Suspend {{ u.profile.full_name|default:u.email }}? They'll be signed out and can't sign in until you reactivate them."{% endif %}>
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if u.is_active %}
+                  <input type="hidden" name="action" value="suspend"><button class="act act--warn" type="submit">{% include "partials/icon.html" with name="suspend" %}Suspend</button>
+                {% else %}
+                  <input type="hidden" name="action" value="reactivate"><button class="act act--ok" type="submit">{% include "partials/icon.html" with name="reactivate" %}Reactivate</button>
+                {% endif %}
+              </form>
+              <form method="post" action="{% url 'dashboard:candidate_remove' u.pk %}" data-confirm="Remove {{ u.profile.full_name|default:u.email }} permanently? Their account, profile, resumes, applications, saved jobs and messages will be deleted. This can't be undone.">
+                {% csrf_token %}<button class="act act--delete" type="submit">{% include "partials/icon.html" with name="remove" %}Remove</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if page.has_other_pages %}
+    <nav class="pager" aria-label="Pages">
+      {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?{% if status %}status={{ status }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+      <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+      {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?{% if status %}status={{ status }}&{% endif %}{% if q %}q={{ q|urlencode }}&{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+    </nav>
+  {% endif %}
+  {% else %}
+    <div class="empty empty--inset">
+      {% if q or status %}
+        <h3>No candidates match</h3><p><a href="{% url 'dashboard:candidates' %}">Clear filters</a></p>
+      {% else %}
+        <h3>No candidate accounts yet</h3><p>Candidates appear here when they sign in with Google, LinkedIn or email.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+  <p class="field__help">Admin accounts aren't listed here. Manage them in <a href="{% url 'admin:auth_user_changelist' %}">Django admin</a>.</p>
+</section>
+{% endblock %}

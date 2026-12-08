@@ -1,0 +1,19 @@
+{% extends "errors/base.html" %}
+{% block head_title %}Form expired{% endblock %}
+{% block code %}403{% endblock %}
+{% block bounce_bar %}Message not sent{% endblock %}
+{% block bounce_status %}Security check failed{% endblock %}
+{% block bounce_note %}Nothing was saved or sent.{% endblock %}
+
+{% block err_title %}This form expired{% endblock %}
+
+{% block err_lede %}
+  <p>For your security, forms stop working after a while, or when your browser blocks cookies for this site. Nothing was saved or sent.</p>
+  <p>Go back, refresh the page and try again. You may need to re-enter what you typed.</p>
+{% endblock %}
+
+{% block err_actions %}
+  <button class="btn btn--primary" type="button" onclick="history.length > 1 ? history.back() : location.assign('{% url 'jobs:list' %}')">Go back</button>
+  <a class="btn btn--ghost" href="{% url 'jobs:list' %}">Go to open roles</a>
+  <p class="err__help">Keeps happening? Make sure cookies are allowed for {{ request.get_host }}, then sign in again.</p>
+{% endblock %}

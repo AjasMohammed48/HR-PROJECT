@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static assets %}
+{% block head_title %}Messages{% endblock %}
+{% block contact_fab %}{% endblock %}
+{% block content %}
+<div class="wrap narrow chat-page">
+  <h1 class="page-title">Messages with {{ COMPANY_NAME }}</h1>
+  <p class="page-lede">Ask about a role, share an update, or reply to the recruiter. We'll also email you when there's a new message.</p>
+
+  <section class="thread" aria-label="Conversation">
+    <ol class="thread__list" role="list" data-thread data-poll="{{ poll_url }}" data-last="{% if msgs %}{{ msgs.last.id }}{% else %}0{% endif %}" aria-live="polite">
+      {% include "messaging/_messages.html" with viewer_is_staff=False %}
+    </ol>
+    {% if not msgs %}
+      <div class="thread__empty" data-thread-empty>
+        <p><strong>No messages yet.</strong></p>
+        <p>Write to the {{ COMPANY_NAME }} team below. Mention the role you're interested in so we can help faster.</p>
+      </div>
+    {% endif %}
+    <span id="latest"></span>
+    {% include "messaging/_composer.html" with job_choices=job_choices selected_job_id=about_job.pk placeholder="Write a message…" hint="Press Ctrl + Enter to send." %}
+  </section>
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/thread.js' %}" defer></script>{% endblock %}

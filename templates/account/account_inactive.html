@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block head_title %}Account suspended{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="auth__card">
+    <h1 class="auth__title">This account is suspended</h1>
+    <p class="auth__lede">You can't sign in right now. You can still browse and apply to open roles without signing in. If you think this is a mistake, contact the {{ COMPANY_NAME }} team.</p>
+    <div class="social">
+      {% include "partials/contact_links.html" with uid="inactive" hide_site=True %}
+    </div>
+    <p class="auth__small"><a href="{% url 'jobs:list' %}">Browse open roles</a></p>
+  </div>
+</div>
+{% endblock %}

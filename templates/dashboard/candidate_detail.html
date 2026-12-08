@@ -1,0 +1,106 @@
+{% extends "dashboard/base.html" %}
+{% block head_title %}{{ profile.full_name|default:member.email }}{% endblock %}
+{% block dash %}
+<p class="crumb crumb--dash"><a class="act act--neutral" href="{% url 'dashboard:candidates' %}">{% include "partials/icon.html" with name="back" %}All candidates</a></p>
+
+{% if not member.is_active %}
+  <div class="banner banner--error">
+    <strong>Suspended{% if profile.suspended_at %} on {{ profile.suspended_at|date:"j M Y, H:i" }}{% endif %}.</strong>
+    They can't sign in, apply with their profile, or read messages until you reactivate them.
+    {% if profile.suspension_note %}<br>Note: {{ profile.suspension_note }}{% endif %}
+  </div>
+{% endif %}
+
+<div class="chat-grid">
+  <div class="stack-lg">
+    <section class="panel" aria-labelledby="member-h">
+      <div class="member__head">
+        <div>
+          <h1 id="member-h" class="panel__title">{{ profile.full_name|default:member.get_full_name|default:member.email }}</h1>
+          <p class="table__sub">{{ member.email }}</p>
+        </div>
+        {% if member.is_active %}<span class="pill pill--open">Active</span>{% else %}<span class="pill pill--closed">Suspended</span>{% endif %}
+      </div>
+      <dl class="candidate__facts candidate__facts--grid">
+        <div><dt>Current role</dt><dd>{{ profile.current_role|default:"Not given" }}</dd></div>
+        <div><dt>Experience</dt><dd>{{ profile.experience|default:"Not given" }}</dd></div>
+        <div><dt>Location</dt><dd>{{ profile.location|default:"Not given" }}</dd></div>
+        <div><dt>Notice period</dt><dd>{{ profile.notice_period|default:"Not given" }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ profile.phone|default:"Not given" }}</dd></div>
+        <div><dt>Skills</dt><dd>{{ profile.skills|default:"Not given" }}</dd></div>
+        <div><dt>Signed up with</dt><dd>{{ methods|join:", " }}</dd></div>
+        <div><dt>Joined</dt><dd>{{ member.date_joined|date:"j M Y" }}</dd></div>
+        <div><dt>Last sign-in</dt><dd>{% if member.last_login %}{{ member.last_login|date:"j M Y, H:i" }}{% else %}Never{% endif %}</dd></div>
+        <div><dt>Profile complete</dt><dd>{{ profile.completeness }}%</dd></div>
+      </dl>
+      <ul class="candidate__links candidate__links--row" role="list">
+        {% if profile.linkedin_url %}<li><a href="{{ profile.linkedin_url }}" target="_blank" rel="noopener">LinkedIn profile</a></li>{% endif %}
+        {% if profile.portfolio_url %}<li><a href="{{ profile.portfolio_url }}" target="_blank" rel="noopener">Portfolio</a></li>{% endif %}
+      </ul>
+      <h3 class="candidate__h">Resumes</h3>
+    {% if resumes or profile.resume_link %}
+      <ul class="recent" role="list">
+        {% for r in resumes %}
+          <li><a href="{% url 'dashboard:resume_file' r.pk %}" target="_blank" rel="noopener">{{ r.title }}</a>{% if r.pk == profile.active_resume_id %} <span class="pill pill--open">Active</span>{% endif %}<span class="table__sub">{{ r.extension }}, {{ r.size|filesizeformat }}, {{ r.created_at|date:"j M Y" }}, <a href="{% url 'dashboard:resume_file' r.pk %}?download=1">Download</a></span><button type="button" class="act act--view resume-copy" data-copy="{{ request.scheme }}://{{ request.get_host }}{{ r.share_path }}" title="Copy the private share link to send to an employer">{% include "partials/icon.html" with name="link" %}<span data-copy-label>Copy link</span></button></li>
+        {% endfor %}
+        {% if profile.resume_link %}<li><a href="{{ profile.resume_link }}" target="_blank" rel="noopener">Resume link</a><span class="table__sub">Shared link</span></li>{% endif %}
+      </ul>
+    {% else %}
+      <p class="field__help">No resume uploaded.</p>
+    {% endif %}
+      {% if profile.cover_note %}<p class="member__note">{{ profile.cover_note|linebreaksbr }}</p>{% endif %}
+    </section>
+
+    <section class="panel" aria-labelledby="apps-h">
+      <h2 id="apps-h" class="panel__title panel__title--sm">Applications ({{ applications|length }})</h2>
+      {% if applications %}
+        <ul class="recent" role="list">
+          {% for a in applications %}<li><a href="{% url 'dashboard:job_edit' a.job_id %}">{{ a.job.title }}</a> via {{ a.get_method_display }}{% if a.resume_id %}, with <a href="{% url 'dashboard:resume_file' a.resume_id %}" target="_blank" rel="noopener">{{ a.resume.title }}</a>{% endif %}<span class="table__sub">{{ a.created_at|date:"j M Y, H:i" }}</span></li>{% endfor %}
+        </ul>
+      {% else %}<p class="field__help">No applications yet.</p>{% endif %}
+      <h2 class="panel__title panel__title--sm member__sub">Saved jobs ({{ saved|length }})</h2>
+      {% if saved %}
+        <ul class="recent" role="list">
+          {% for s in saved %}<li><a href="{{ s.job.get_absolute_url }}" target="_blank" rel="noopener">{{ s.job.title }}</a><span class="table__sub">Saved {{ s.created_at|date:"j M" }}</span></li>{% endfor %}
+        </ul>
+      {% else %}<p class="field__help">No saved jobs.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside class="stack-lg">
+    <section class="panel" aria-labelledby="contact-h">
+      <h2 id="contact-h" class="panel__title panel__title--sm">Contact</h2>
+      <p><a class="btn btn--primary btn--block" href="{% url 'dashboard:thread' member.pk %}">Message{% if message_count %} ({{ message_count }}){% endif %}</a></p>
+      <div class="reach reach--spaced">
+        {% if member.email %}<a class="act act--view" href="mailto:{{ member.email }}">{% include "partials/icon.html" with name="email" %}Email</a>{% endif %}
+        {% if whatsapp %}<a class="act act--wa" href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener">{% include "partials/icon.html" with name="whatsapp" %}WhatsApp</a>{% endif %}
+        {% if profile.phone %}<a class="act act--neutral" href="tel:{{ profile.phone }}">{% include "partials/icon.html" with name="call" %}Call</a>{% endif %}
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="manage-h">
+      <h2 id="manage-h" class="panel__title panel__title--sm">Account</h2>
+      {% if member.is_active %}
+        <form method="post" action="{% url 'dashboard:candidate_status' member.pk %}" class="stack" data-confirm="Suspend this account? They'll be signed out and can't sign in until you reactivate them.">
+          {% csrf_token %}<input type="hidden" name="action" value="suspend">
+          <label class="field__help" for="note">Reason (optional, only staff see it)</label>
+          <input id="note" class="input" name="note" maxlength="300" placeholder="e.g. Fake profile, spam messages">
+          <button class="btn btn--warn btn--block" type="submit">Suspend account</button>
+        </form>
+        <p class="field__help member__help">Suspending signs them out and blocks sign-in. Their data is kept, and you can reactivate them any time.</p>
+      {% else %}
+        <form method="post" action="{% url 'dashboard:candidate_status' member.pk %}">
+          {% csrf_token %}<input type="hidden" name="action" value="reactivate">
+          <button class="btn btn--primary btn--block" type="submit">Reactivate account</button>
+        </form>
+      {% endif %}
+      <hr class="rule">
+      <form method="post" action="{% url 'dashboard:candidate_remove' member.pk %}" data-confirm="Remove this candidate permanently? Their account, profile, resume, {{ applications|length }} application record{{ applications|length|pluralize }}, saved jobs and messages will be deleted. This can't be undone.">
+        {% csrf_token %}
+        <button class="btn btn--danger-ghost btn--block" type="submit">Remove candidate</button>
+      </form>
+      <p class="field__help member__help">Deletes the account and all their data. They can sign up again later as a new candidate.</p>
+    </section>
+  </aside>
+</div>
+{% endblock %}

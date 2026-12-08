@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="wrap err" aria-labelledby="err-h">
+  <div class="err__text">
+    <h1 id="err-h" class="err__title">{% block err_title %}{% endblock %}</h1>
+    <div class="err__lede">{% block err_lede %}{% endblock %}</div>
+    {% block err_extra %}{% endblock %}
+    <div class="err__actions">{% block err_actions %}{% endblock %}</div>
+  </div>
+
+  <div class="bounce" aria-hidden="true">
+    <div class="bounce__bar"><span>{% block bounce_bar %}Message returned{% endblock %}</span></div>
+    <div class="compose__row"><span class="compose__k">To</span><span class="compose__v bounce__addr">{{ request.get_host }}{{ request.path }}</span></div>
+    <div class="compose__row"><span class="compose__k">Status</span><span class="compose__v">{% block bounce_status %}{% endblock %}</span></div>
+    <div class="bounce__body">
+      <svg class="postmark" viewBox="0 0 160 160" width="150" height="150">
+        <circle cx="80" cy="80" r="62" fill="none" stroke="currentColor" stroke-width="3"/>
+        <circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>
+        <text x="80" y="92" text-anchor="middle" class="postmark__code">{% block code %}{% endblock %}</text>
+        <path d="M150 52c-8 6-16 6-24 0s-16-6-24 0M150 70c-8 6-16 6-24 0s-16-6-24 0M150 88c-8 6-16 6-24 0s-16-6-24 0" fill="none" stroke="currentColor" stroke-width="2.5" transform="translate(14 0)"/>
+      </svg>
+      <p class="bounce__note">{% block bounce_note %}{% endblock %}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}

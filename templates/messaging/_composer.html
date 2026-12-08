@@ -1,0 +1,18 @@
+<form method="post" class="composer" data-composer>
+  {% csrf_token %}
+  <div class="composer__about">
+    <label for="msg-job">About</label>
+    <select id="msg-job" name="job">
+      <option value="">No specific role</option>
+      {% for j in job_choices %}
+        <option value="{{ j.pk }}" {% if j.pk == selected_job_id %}selected{% endif %}>{{ j.title }}{% if j.location %}, {{ j.location }}{% endif %}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <label class="sr-only" for="msg-body">Message</label>
+  <textarea id="msg-body" name="body" rows="3" maxlength="4000" required placeholder="{{ placeholder }}"></textarea>
+  <div class="composer__foot">
+    <p class="field__help">{{ hint }}</p>
+    <button class="btn btn--primary" type="submit">Send</button>
+  </div>
+</form>

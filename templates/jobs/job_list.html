@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% load static assets %}
+{% block head_title %}Open roles{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="wrap">
+    <div class="hero__grid{% if deck %} hero__grid--deck{% endif %}">
+      <div class="hero__text">
+        <h1 class="hero__title">Open roles at {{ COMPANY_NAME }}</h1>
+        <p class="hero__lede">Pick a role and we write the application email for you: the recipient, subject and your details are already filled in. Attach your resume and send.</p>
+      </div>
+      {% if deck %}{% include "partials/match_deck.html" %}{% endif %}
+    </div>
+
+    <form class="search" method="get" action="{% url 'jobs:list' %}" role="search">
+      <label class="search__field search__field--q">
+        <span class="sr-only">Role, skill or company</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="search" name="q" value="{{ q }}" placeholder="Role, skill or company">
+      </label>
+      <label class="search__field">
+        <span class="sr-only">Location</span>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="currentColor"/></svg>
+        <input type="text" name="location" value="{{ location }}" placeholder="City">
+      </label>
+      <label class="search__field search__field--select">
+        <span class="sr-only">Work mode</span>
+        <select name="mode">
+          <option value="">Any work mode</option>
+          {% for value, label in work_modes %}<option value="{{ value }}" {% if value == mode %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <label class="search__field search__field--select">
+        <span class="sr-only">Job type</span>
+        <select name="type">
+          <option value="">Any job type</option>
+          {% for value, label in employment_types %}<option value="{{ value }}" {% if value == etype %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button class="btn btn--primary" type="submit">Search</button>
+    </form>
+  </div>
+</section>
+
+<section class="wrap listing" aria-labelledby="results-heading">
+  <div class="listing__head">
+    <h2 id="results-heading" class="listing__count">
+      {% if filtered %}{{ page.paginator.count }} of {{ total_open }} roles match{% else %}{{ total_open }} open role{{ total_open|pluralize }}{% endif %}
+    </h2>
+    {% if filtered %}<a class="act act--neutral" href="{% url 'jobs:list' %}">{% include "partials/icon.html" with name="clear" %}Clear search</a>{% endif %}
+  </div>
+
+  {% if page.object_list %}
+    <div class="cards">
+      {% for job in page.object_list %}
+        {% include "partials/job_card.html" %}
+      {% endfor %}
+    </div>
+
+    {% if page.has_other_pages %}
+      <nav class="pager" aria-label="Pages">
+        {% if page.has_previous %}<a class="btn btn--ghost btn--sm" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if location %}location={{ location|urlencode }}&{% endif %}{% if mode %}mode={{ mode }}&{% endif %}{% if etype %}type={{ etype }}&{% endif %}page={{ page.previous_page_number }}">Previous</a>{% endif %}
+        <span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a class="btn btn--ghost btn--sm" href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if location %}location={{ location|urlencode }}&{% endif %}{% if mode %}mode={{ mode }}&{% endif %}{% if etype %}type={{ etype }}&{% endif %}page={{ page.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty">
+      {% if filtered %}
+        <h3>No roles match that search</h3>
+        <p>Try a broader keyword or a different city, or <a href="{% url 'jobs:list' %}">see all open roles</a>.</p>
+      {% else %}
+        <h3>No open roles right now</h3>
+        <p>New openings are posted here first. You can still send your resume to <a href="mailto:{{ COMPANY_EMAIL }}">{{ COMPANY_EMAIL }}</a>.</p>
+      {% endif %}
+      {% if user.is_staff %}<p><a class="btn btn--primary" href="{% url 'dashboard:job_create' %}">Post a role</a></p>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/save.js' %}" defer></script><script src="{% asset 'js/share.js' %}" defer></script>{% if deck %}<script src="{% asset 'js/deck.js' %}" defer></script>{% endif %}{% endblock %}

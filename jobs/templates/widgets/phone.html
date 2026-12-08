@@ -1,0 +1,7 @@
+<div class="phone" data-phone>
+  <span class="phone__cc">
+    <span class="phone__cc-label" aria-hidden="true" data-cc-label>+{{ widget.cc }}</span>
+    {% with widget=widget.subwidgets.0 %}{% include widget.template_name %}{% endwith %}
+  </span>
+  {% with widget=widget.subwidgets.1 %}{% include widget.template_name %}{% endwith %}
+</div>

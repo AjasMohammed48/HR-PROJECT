@@ -1,0 +1,21 @@
+{% autoescape off %}Hi{% if name %} {{ name }}{% endif %},
+
+A new role at {{ COMPANY_NAME }} matches your profile.
+
+{{ job.title }}
+{{ job.company_name }}{% if job.location %}, {{ job.location }}{% endif %} ({{ job.get_work_mode_display }}, {{ job.get_employment_type_display }})
+{% if m.score is not None %}Your match: {{ m.score }}%{% if m.reasons %} ({{ m.reasons|join:", " }}){% endif %}
+{% endif %}{% if m.matched %}Skills you have: {{ m.matched|join:", " }}
+{% endif %}{% if job.salary %}Salary: {{ job.salary }}
+{% endif %}{% if job.closes_on %}Apply by: {{ job.closes_on|date:"j M Y" }}
+{% endif %}
+{{ job.card_summary }}
+
+See the role and apply in one click:
+{{ apply_url }}
+
+--
+You're getting this because job alerts are on in your {{ COMPANY_NAME }} profile.
+Change what you get: {{ profile_url }}
+Stop job alert emails: {{ unsub_url }}
+{% endautoescape %}

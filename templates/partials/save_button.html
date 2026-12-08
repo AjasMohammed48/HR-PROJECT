@@ -1,0 +1,12 @@
+{% load jobs_extras %}{% with is_saved=job.pk|is_in:saved_ids %}
+<form method="post" action="{% url 'jobs:save' job.slug %}" class="save-form" data-save>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <button type="submit" class="save{% if label %} save--labelled{% endif %}" aria-pressed="{{ is_saved|yesno:'true,false' }}"
+          aria-label="{% if is_saved %}Remove {{ job.title }} from saved jobs{% else %}Save {{ job.title }}{% endif %}"
+          data-label-on="Remove {{ job.title }} from saved jobs" data-label-off="Save {{ job.title }}">
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6.5 3.5h11a1 1 0 0 1 1 1v16l-6.5-4.2-6.5 4.2v-16a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    {% if label %}<span data-save-text>{% if is_saved %}Saved{% else %}Save job{% endif %}</span>{% endif %}
+  </button>
+</form>
+{% endwith %}

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block head_title %}Job alert emails{% endblock %}
+{% block content %}
+<div class="wrap auth">
+  <div class="auth__card">
+    {% if done %}
+      <h1 class="auth__title">Job alerts are off</h1>
+      <p class="auth__lede">We won't email {{ email }} about new roles any more. You can turn alerts back on in your profile any time.</p>
+      <p><a class="btn btn--primary btn--block" href="{% url 'jobs:list' %}">See open roles</a></p>
+    {% elif already_off %}
+      <h1 class="auth__title">Job alerts are already off</h1>
+      <p class="auth__lede">{{ email }} doesn't get job alert emails. Turn them on in your profile if you'd like them again.</p>
+      <p><a class="btn btn--primary btn--block" href="{% url 'jobs:profile' %}">Open my profile</a></p>
+    {% else %}
+      <h1 class="auth__title">Stop job alert emails?</h1>
+      <p class="auth__lede">We'll stop emailing {{ email }} when a new role matches your profile. Messages from recruiters about your applications still reach you.</p>
+      <form method="post" class="stack">
+        {% csrf_token %}
+        <button class="btn btn--primary btn--block" type="submit">Stop job alerts</button>
+        <a class="btn btn--ghost btn--block" href="{% url 'jobs:list' %}">Keep them</a>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

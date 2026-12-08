@@ -1,0 +1,28 @@
+{# Contact channels. Pass subject= to prefill the email subject. #}
+<ul class="contact" role="list">
+  {% if not user.is_staff and not hide_site %}
+    <li><a class="contact__link contact__link--site" href="{% if user.is_authenticated %}{% url 'jobs:messages' %}{% if job %}?job={{ job.pk }}{% endif %}{% else %}{% url 'account_login' %}?next={% url 'jobs:messages' %}{% if job %}%3Fjob%3D{{ job.pk }}{% endif %}{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect width="24" height="24" rx="6" fill="var(--marigold)"/><path d="M6.5 7.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H11l-3.5 2.8V15.5h-1a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z" fill="#241A05"/></svg>
+      <span><strong>Message us here</strong><small>{% if user.is_authenticated %}Chat with the {{ COMPANY_NAME }} team{% else %}Sign in to chat with our team{% endif %}</small></span></a></li>
+  {% endif %}
+  {% if CONTACT.whatsapp %}
+    <li><a class="contact__link" href="{{ CONTACT.whatsapp }}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#25D366" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/><path fill="#fff" d="M8.6 7.2c-.2-.4-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-.9.9-.9 2.2s1 2.5 1.1 2.7c.1.2 1.8 2.9 4.5 4 2.2.9 2.7.7 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.5-.3l-1.7-.8c-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1-.3-.1-1.1-.4-2-1.3-.8-.7-1.3-1.5-1.4-1.8-.2-.3 0-.4.1-.5l.4-.5.3-.4v-.4l-.8-1.9z"/></svg>
+      <span><strong>Chat on WhatsApp</strong><small>Usually the quickest reply</small></span></a></li>
+  {% endif %}
+  {% if CONTACT.instagram_dm %}
+    <li><a class="contact__link" href="{{ CONTACT.instagram_dm }}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><defs><linearGradient id="ig{{ uid|default:'a' }}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#F9A825"/><stop offset=".5" stop-color="#E1306C"/><stop offset="1" stop-color="#833AB4"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#ig{{ uid|default:'a' }})"/><rect x="5.5" y="5.5" width="13" height="13" rx="4" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="12" cy="12" r="3.1" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="16.3" cy="7.7" r="1" fill="#fff"/></svg>
+      <span><strong>Message on Instagram</strong><small>@{{ CONTACT.instagram_handle }}</small></span></a></li>
+  {% endif %}
+  {% if CONTACT.linkedin %}
+    <li><a class="contact__link" href="{{ CONTACT.linkedin }}" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2"/><path fill="#fff" d="M7.1 9.5H4.6V19h2.5V9.5zM5.9 5.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM19.4 13.7c0-2.6-1.4-4.4-3.9-4.4-1.2 0-2.1.6-2.5 1.3V9.5h-2.4V19h2.5v-4.9c0-1.3.5-2.3 1.7-2.3s1.6.9 1.6 2.3V19h2.5v-5.3z"/></svg>
+      <span><strong>Message on LinkedIn</strong><small>Open the {{ COMPANY_NAME }} profile</small></span></a></li>
+  {% endif %}
+  {% if CONTACT.email %}
+    <li><a class="contact__link" href="mailto:{{ CONTACT.email }}{% if subject %}?subject={{ subject|urlencode }}{% endif %}">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="2" y="4.5" width="20" height="15" rx="3" fill="var(--green)"/><path d="m3.5 7 8.5 6 8.5-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      <span><strong>Email us</strong><small>{{ CONTACT.email }}</small></span></a></li>
+  {% endif %}
+</ul>

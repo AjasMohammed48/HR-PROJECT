@@ -1,0 +1,29 @@
+{% extends "errors/base.html" %}
+{% block head_title %}No access{% endblock %}
+{% block code %}403{% endblock %}
+{% block bounce_bar %}Message held{% endblock %}
+{% block bounce_status %}Access restricted{% endblock %}
+{% block bounce_note %}Only the {{ COMPANY_NAME }} team can open this.{% endblock %}
+
+{% block err_title %}This page is for the {{ COMPANY_NAME }} team{% endblock %}
+
+{% block err_lede %}
+  {% if user.is_authenticated %}
+    <p>You're signed in as <strong>{{ user.email|default:user.get_username }}</strong>, which doesn't have access to this page. If you're on the team, sign in with your staff account.</p>
+  {% else %}
+    <p>Sign in with a staff account to open this page.</p>
+  {% endif %}
+{% endblock %}
+
+{% block err_actions %}
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'account_logout' %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">
+      <button class="btn btn--primary" type="submit">Sign in with another account</button>
+    </form>
+  {% else %}
+    <a class="btn btn--primary" href="{% url 'account_login' %}?next={{ request.get_full_path|urlencode }}">Sign in</a>
+  {% endif %}
+  <a class="btn btn--ghost" href="{% url 'jobs:list' %}">Go to open roles</a>
+{% endblock %}

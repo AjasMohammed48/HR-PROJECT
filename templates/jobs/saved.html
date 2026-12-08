@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static jobs_extras assets %}
+{% block head_title %}Saved jobs{% endblock %}
+{% block content %}
+<div class="wrap listing">
+  <h1 class="page-title">Saved jobs</h1>
+  <p class="page-lede">Roles you saved to come back to. Closed roles stay here so you can see what happened to them.</p>
+
+  {% if saves %}
+    <div class="cards cards--saved">
+      {% for s in saves %}
+        {% with job=s.job %}
+          {% if job.is_accepting %}
+            {% include "partials/job_card.html" %}
+          {% else %}
+            <article class="card card--closed" aria-labelledby="job-{{ job.pk }}-title">
+              <div class="card__top">
+                <div class="card__heading">
+                  <p class="flag flag--closed">No longer taking applications</p>
+                  <h3 class="card__title" id="job-{{ job.pk }}-title">{% if job.status != 'draft' %}<a href="{{ job.get_absolute_url }}">{{ job.title }}</a>{% else %}{{ job.title }}{% endif %}</h3>
+                  <p class="card__company">{{ job.company_name }}</p>
+                  {% if job.location %}<p class="card__location">{{ job.location }}</p>{% endif %}
+                </div>
+                {% include "partials/save_button.html" %}
+              </div>
+              <p class="card__meta">Saved {{ s.created_at|posted }}</p>
+            </article>
+          {% endif %}
+        {% endwith %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <h3>No saved jobs yet</h3>
+      <p>Press the bookmark on any job card to keep it here.</p>
+      <p><a class="btn btn--primary" href="{% url 'jobs:list' %}">Browse open roles</a></p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_body %}<script src="{% asset 'js/save.js' %}" defer></script><script src="{% asset 'js/share.js' %}" defer></script>{% endblock %}

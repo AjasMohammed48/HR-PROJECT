@@ -1,0 +1,16 @@
+{% for m in msgs %}
+  <li class="msg{% if m.from_staff == viewer_is_staff %} msg--mine{% endif %}" data-id="{{ m.id }}">
+    <p class="msg__who">
+      {% if m.from_staff %}
+        {% if viewer_is_staff %}{{ m.sender.get_full_name|default:m.sender.get_username|default:COMPANY_NAME }}{% else %}{{ COMPANY_NAME }}{% endif %}
+      {% else %}
+        {% if viewer_is_staff %}{{ m.conversation.candidate.profile.full_name|default:m.conversation.candidate.email }}{% else %}You{% endif %}
+      {% endif %}
+      <time datetime="{{ m.created_at|date:'c' }}">{{ m.created_at|date:"j M, H:i" }}</time>
+    </p>
+    <div class="msg__bubble">
+      {% if m.job %}<p class="msg__about">About <a href="{{ m.job.get_absolute_url }}">{{ m.job.title }}</a></p>{% endif %}
+      {{ m.body|urlize|linebreaksbr }}
+    </div>
+  </li>
+{% endfor %}

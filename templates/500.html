@@ -1,0 +1,47 @@
+{% load static assets %}<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong | {{ COMPANY_NAME|default:"Careers" }}</title>
+  <script>(function () { try { var t = localStorage.getItem("thr.theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();</script>
+  <link rel="stylesheet" href="{% asset 'css/app.css' %}">
+</head>
+<body>
+  {# Standalone on purpose: this page must render even when the rest of the site can't. #}
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <a class="brand" href="/"><span class="brand__mark" aria-hidden="true"></span><span class="brand__name">{{ COMPANY_NAME|default:"Careers" }}</span><span class="brand__tag">Careers</span></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="wrap err" aria-labelledby="err-h">
+      <div class="err__text">
+        <h1 id="err-h" class="err__title">Something went wrong on our side</h1>
+        <div class="err__lede">
+          <p>It's not you. The page hit an error while loading. Try again in a minute.</p>
+          <p>If you were sending an application, it wasn't sent. Please send it again once the page loads.</p>
+        </div>
+        <div class="err__actions">
+          <a class="btn btn--primary" href="">Try again</a>
+          <a class="btn btn--ghost" href="/">Go to open roles</a>
+          {% if COMPANY_EMAIL %}<p class="err__help">Keeps happening? Email <a href="mailto:{{ COMPANY_EMAIL }}">{{ COMPANY_EMAIL }}</a>.</p>{% endif %}
+        </div>
+      </div>
+      <div class="bounce" aria-hidden="true">
+        <div class="bounce__bar"><span>Delivery delayed</span></div>
+        <div class="compose__row"><span class="compose__k">Status</span><span class="compose__v">Server error</span></div>
+        <div class="bounce__body">
+          <svg class="postmark" viewBox="0 0 160 160" width="150" height="150">
+            <circle cx="80" cy="80" r="62" fill="none" stroke="currentColor" stroke-width="3"/>
+            <circle cx="80" cy="80" r="50" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 4"/>
+            <text x="80" y="92" text-anchor="middle" class="postmark__code">500</text>
+            <path d="M150 52c-8 6-16 6-24 0s-16-6-24 0M150 70c-8 6-16 6-24 0s-16-6-24 0M150 88c-8 6-16 6-24 0s-16-6-24 0" fill="none" stroke="currentColor" stroke-width="2.5" transform="translate(14 0)"/>
+          </svg>
+          <p class="bounce__note">Nothing was sent.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block head_title %}Fill profile from resume{% endblock %}
+{% block content %}
+<div class="wrap autofill">
+  <p class="crumb"><a class="act act--neutral" href="{% url 'jobs:profile' %}#resumes">{% include "partials/icon.html" with name="back" %}Back to my profile</a></p>
+  <h1 class="page-title">Fill your profile from “{{ resume.title }}”</h1>
+  <p class="page-lede">This is what we found in {{ resume.filename }}. Tick what you want to use. Empty fields are ticked for you; we never replace something you typed unless you tick it.</p>
+
+  {% if found_any %}
+  <form method="post" class="panel autofill__panel">
+    {% csrf_token %}
+    <div class="table-wrap">
+      <table class="table table--list table--stack autofill__table">
+        <thead><tr><th class="autofill__use">Use</th><th>Field</th><th>Your profile now</th><th>Found in your resume</th></tr></thead>
+        <tbody>
+          {% for r in rows %}
+            <tr class="{% if not r.found %}autofill__row--none{% elif r.same %}autofill__row--same{% endif %}">
+              <td class="autofill__use" data-label="">
+                {% if r.found and not r.same %}
+                  <input type="checkbox" name="use" value="{{ r.key }}" id="use-{{ r.key }}"{% if r.checked %} checked{% endif %} aria-label="Use the {{ r.label|lower }} from the resume">
+                {% endif %}
+              </td>
+              <td data-label="Field"><label class="table__title" for="use-{{ r.key }}">{{ r.label }}</label></td>
+              <td data-label="Your profile now">{% if r.current %}{{ r.current }}{% else %}<span class="table__sub">Empty</span>{% endif %}</td>
+              <td data-label="Found in your resume">
+                {% if not r.found %}<span class="table__sub">Not found</span>
+                {% elif r.same %}<span class="table__sub">Same as your profile</span>
+                {% else %}<strong class="autofill__new">{{ r.found }}</strong>{% if r.key == "skills" and r.current %}<span class="table__sub">Added to your existing skills, not replacing them</span>{% endif %}{% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if email_found and email_found != account_email %}
+      <p class="field__help autofill__note">The resume lists {{ email_found }}. Your sign-in email ({{ account_email }}) is used for applications.</p>
+    {% endif %}
+    <div class="form-actions">
+      <button class="btn btn--primary" type="submit">Update my profile</button>
+      <a class="btn btn--ghost" href="{% url 'jobs:profile' %}">Cancel</a>
+    </div>
+  </form>
+  {% else %}
+    <div class="panel empty empty--inset">
+      <h3>Your profile already matches this resume</h3>
+      <p>We didn't find anything new in it. <a href="{% url 'jobs:profile' %}">Back to my profile</a></p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

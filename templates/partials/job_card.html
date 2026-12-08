@@ -1,0 +1,41 @@
+{% load jobs_extras %}<article class="card{% if job.is_featured %} card--featured{% endif %}" aria-labelledby="job-{{ job.pk }}-title">
+  <div class="card__top">
+    <div class="card__heading">
+      {% if job.is_featured %}<p class="flag flag--featured">Featured</p>{% elif job.is_new %}<p class="flag">New</p>{% endif %}
+      <h3 class="card__title" id="job-{{ job.pk }}-title"><a href="{{ job.get_absolute_url }}">{{ job.title }}</a></h3>
+      <p class="card__company">{{ job.company_name }}</p>
+      {% if job.location %}<p class="card__location">{{ job.location }}</p>{% endif %}
+    </div>
+    <div class="card__side">
+      {% with m=matches|get:job.pk %}{% if m %}
+        <div class="mini-ring{% if m.score >= 75 %} mini-ring--high{% elif m.score >= 50 %} mini-ring--mid{% endif %}" style="--p: {{ m.score }}" role="img" aria-label="{{ m.score }}% match with your profile" title="{{ m.score }}% match{% if m.reasons %}: {{ m.reasons|join:', ' }}{% endif %}">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="mini-ring__track" cx="20" cy="20" r="16"/><circle class="mini-ring__fg" cx="20" cy="20" r="16"/></svg>
+          <span>{{ m.score }}<small>%</small></span>
+        </div>
+      {% endif %}{% endwith %}
+      {% include "partials/share_button.html" %}
+      {% include "partials/save_button.html" %}
+    </div>
+  </div>
+
+  <ul class="tags" role="list">
+    {% if job.salary %}<li class="tag tag--pay">{{ job.salary }}</li>{% endif %}
+    <li class="tag">{{ job.get_employment_type_display }}</li>
+    <li class="tag">{{ job.get_work_mode_display }}</li>
+    {% if job.experience %}<li class="tag">{{ job.experience }}</li>{% endif %}
+    {% if job.openings > 1 %}<li class="tag">{{ job.openings }} openings</li>{% endif %}
+  </ul>
+
+  {% if job.card_summary %}<p class="card__summary">{{ job.card_summary }}</p>{% endif %}
+  {% with m=matches|get:job.pk %}{% if m and m.matched %}
+    <p class="card__match"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5 10 17l9-10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>You have {{ m.matched|join:", " }}</p>
+  {% endif %}{% endwith %}
+
+  <div class="card__foot">
+    <p class="card__meta">
+      {% if job.quick_apply %}<span class="easy"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>Easy apply</span>{% endif %}
+      <span>Posted {{ job.created_at|posted }}</span>
+    </p>
+    <a class="btn btn--apply btn--sm card__apply" href="{{ job.get_absolute_url }}#apply">Apply now</a>
+  </div>
+</article>
